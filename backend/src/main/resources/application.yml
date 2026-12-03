@@ -23,7 +23,8 @@ radion:
     command-schema-path: "classpath:ai/business_command_schema.json"
     gemini:
       api-key: ${GEMINI_API_KEY}
-      model: ${GEMINI_MODEL:gemini-flash-latest}
+      model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+      fallback-models: ${GEMINI_FALLBACK_MODELS:gemini-3.1-flash-lite,gemini-3.6-flash,gemini-2.5-flash-lite}
 
     openai:
 

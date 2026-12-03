@@ -3,6 +3,7 @@ package com.radion.service.pipeline.reasoning;
 import com.radion.domain.models.Message;
 import com.radion.repository.MessageRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,8 @@ import java.util.List;
 @Service
 public class MessageRetryScheduler {
 
+    private static final int RETRY_BATCH_SIZE = 4;
+
     @jakarta.annotation.PostConstruct
     public void init() {
         log.info("MessageRetryScheduler bean instantiated and initialized!");
@@ -22,6 +25,9 @@ public class MessageRetryScheduler {
 
     private final MessageRepository messageRepository;
     private final JourneyPipelineOrchestrator orchestrator;
+
+    @Value("${radion.ai.retry-delay-ms:2500}")
+    private long retryDelayMs = 2500L;
 
     public MessageRetryScheduler(MessageRepository messageRepository, JourneyPipelineOrchestrator orchestrator) {
         this.messageRepository = messageRepository;
@@ -33,7 +39,7 @@ public class MessageRetryScheduler {
     public void processRetryQueue() {
         log.info("MessageRetryScheduler is running...");
         LocalDateTime now = LocalDateTime.now();
-        List<Message> failedMessages = messageRepository.findMessagesForRetry(now, PageRequest.of(0, 10));
+        List<Message> failedMessages = messageRepository.findMessagesForRetry(now, PageRequest.of(0, RETRY_BATCH_SIZE));
 
         if (failedMessages.isEmpty()) {
             return;
@@ -41,14 +47,22 @@ public class MessageRetryScheduler {
 
         log.info("Found {} failed messages to retry.", failedMessages.size());
 
-        for (Message message : failedMessages) {
+        for (int i = 0; i < failedMessages.size(); i++) {
+            Message message = failedMessages.get(i);
             log.info("Retrying message ID: {} (Retry Count: {})", message.getId(), message.getRetryCount());
-            
+
             // Process the message via orchestrator
             orchestrator.processMessage(message);
-            // The orchestrator sets the processing state.
-            // If it succeeds, the state will be TIMELINE_UPDATED, AI_PROCESSED, etc.
-            // If it fails again, the orchestrator will set it back to FAILED.
+
+            if (retryDelayMs > 0 && i < failedMessages.size() - 1) {
+                try {
+                    Thread.sleep(retryDelayMs);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    log.warn("MessageRetryScheduler interrupted during retry pacing.");
+                    break;
+                }
+            }
         }
     }
 }
