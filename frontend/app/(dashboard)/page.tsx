@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useDashboard } from "@/hooks/useDashboard";
 import { useToast } from "@/hooks/useToast";
 import { TopBar } from "@/components/dashboard/TopBar";
@@ -126,9 +127,12 @@ export default function DashboardPage() {
             <h2 className="text-white font-bold text-[14px] md:text-[17px] tracking-wide">
               Recent AI Messages
             </h2>
-            <button className="text-[11px] text-white/60 hover:text-white transition-colors">
+            <Link
+              href="/mail"
+              className="text-[11px] text-white/60 hover:text-white transition-colors"
+            >
               View all
-            </button>
+            </Link>
           </div>
           <div className="flex-1 relative overflow-y-auto pr-2 custom-scrollbar">
           {isLoading ? (
