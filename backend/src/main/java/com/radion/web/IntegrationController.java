@@ -70,6 +70,11 @@ public class IntegrationController {
                             .lastSyncAt(platform == Platform.GMAIL ? LocalDateTime.now() : null)
                             .build());
 
+            if (platform == Platform.GMAIL && (connection.getLastSyncAt() == null
+                    || connection.getLastSyncAt().isBefore(LocalDateTime.now().minusMinutes(20)))) {
+                connection.setLastSyncAt(LocalDateTime.now());
+            }
+
             googleOAuthService.exchangeCodeForTokens(code, connection);
 
             // Trigger an immediate initial sync for the newly connected service

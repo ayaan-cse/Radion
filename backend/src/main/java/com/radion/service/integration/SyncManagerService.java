@@ -5,10 +5,11 @@ import com.radion.domain.models.ConnectedService;
 import com.radion.domain.models.User;
 import com.radion.repository.ConnectedServiceRepository;
 import com.radion.repository.UserRepository;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -25,6 +26,9 @@ public class SyncManagerService {
     private final ConnectedServiceRepository connectedServiceRepository;
     private final Map<Platform, IntegrationProvider> providerMap;
 
+    @Value("${radion.sync.stale-cursor-threshold-minutes:20}")
+    private long staleCursorThresholdMinutes = 20L;
+
     // Spring automatically injects all implementations of IntegrationProvider
     public SyncManagerService(
             UserRepository userRepository,
@@ -40,6 +44,33 @@ public class SyncManagerService {
                         IntegrationProvider::getPlatform,
                         Function.identity()
                 ));
+    }
+
+    /**
+     * Advances stale lastSyncAt cursors to now on server startup so bringing EC2 back online
+     * after downtime does not backfill months of old emails. Quick restarts (< threshold) are preserved.
+     */
+    @PostConstruct
+    public void advanceStaleCursorsOnStartup() {
+        if (staleCursorThresholdMinutes < 0) {
+            return;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime cutoff = now.minusMinutes(staleCursorThresholdMinutes);
+        List<ConnectedService> connections = connectedServiceRepository.findAll();
+
+        for (ConnectedService connection : connections) {
+            LocalDateTime lastSync = connection.getLastSyncAt();
+            if (lastSync != null && lastSync.isBefore(cutoff)) {
+                log.info("Resetting stale sync cursor for platform {} (user {}) from {} to {} after downtime.",
+                        connection.getPlatform(),
+                        connection.getUser() != null ? connection.getUser().getId() : "unknown",
+                        lastSync,
+                        now);
+                connection.setLastSyncAt(now);
+                connectedServiceRepository.save(connection);
+            }
+        }
     }
 
     /**
