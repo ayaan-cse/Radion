@@ -17,8 +17,8 @@ services:
       - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER?Missing POSTGRES_USER in environment}
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD?Missing POSTGRES_PASSWORD in environment}
       - GEMINI_API_KEY=${GEMINI_API_KEY?Missing GEMINI_API_KEY in environment}
-      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite}
-      - GEMINI_FALLBACK_MODELS=${GEMINI_FALLBACK_MODELS:-gemini-3.1-flash-lite,gemini-3.6-flash,gemini-2.5-flash-lite}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.1-flash-lite-preview}
+      - GEMINI_FALLBACK_MODELS=${GEMINI_FALLBACK_MODELS:-gemini-3-flash-preview,gemini-3.5-flash-lite,gemini-3.1-flash-lite}
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID?Missing GOOGLE_CLIENT_ID in environment}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET?Missing GOOGLE_CLIENT_SECRET in environment}
       - GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI?Missing GOOGLE_REDIRECT_URI in environment}
